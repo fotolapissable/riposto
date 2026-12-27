@@ -1,5 +1,5 @@
 // Service worker di Riposto: prima la rete (versione sempre aggiornata), la copia salvata solo senza connessione.
-const CACHE = 'riposto-v10';
+const CACHE = 'riposto-v11';
 const TILES = 'riposto-tiles-v3';
 const MAX_TILES = 800;
 const PAGE = './index.html';
