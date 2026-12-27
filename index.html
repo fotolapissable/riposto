@@ -530,6 +530,7 @@ table.tt td.du{color:var(--amber-d);font-weight:700;white-space:nowrap}
       <div class="lc-card" data-tipo="bar" onclick="flyToLocale('l11')" data-id="l11"><div class="lc-top"><div class="lc-ico">🥤</div><div class="lc-body"><div class="lc-tag">Bar &amp; Pasticceria</div><div class="lc-name">Mamiro&apos; S.R.L.S.</div><div class="lc-desc">Chiosco-bar, caffetteria. Specialit&agrave;: Selz limone e sale &mdash; la bevanda tipica ripostese.</div><div class="lc-addr">&#x1F4CD; Piazza del Commercio</div><div class="lc-actions"><a class="lc-btn maps" href="https://www.google.com/maps?q=Mamiro+Riposto&ll=37.73292,15.20506" target="_blank">&#x1F4CD; Maps</a><a class="lc-btn tel" href="tel:+393276399112" onclick="event.stopPropagation()">&#x1F4DE; 327 639 9112</a></div><div class="lc-disc">&#x2605; Segnalazione personale &mdash; nessun rapporto commerciale</div></div></div></div>
       <div class="lc-card" data-tipo="macelleria" onclick="flyToLocale('l12')" data-id="l12"><div class="lc-top"><div class="lc-ico">🥩</div><div class="lc-body"><div class="lc-tag">Macelleria</div><div class="lc-name">La Bottega della Carne di Raffaele Fresta</div><div class="lc-desc">Macelleria, polleria e salumeria. Carni fresche selezionate.</div><div class="lc-addr">&#x1F4CD; Via A. Gramsci, 96</div><div class="lc-actions"><a class="lc-btn maps" href="https://www.google.com/maps?q=Raffaele+Fresta+Macelleria+Riposto&ll=37.73223,15.20436" target="_blank">&#x1F4CD; Maps</a><a class="lc-btn tel" href="tel:+390957794506" onclick="event.stopPropagation()">&#x1F4DE; 095 779 4506</a></div><div class="lc-disc">&#x2605; Segnalazione personale &mdash; nessun rapporto commerciale</div></div></div></div>
       <div class="lc-card" data-tipo="panificio" onclick="flyToLocale('l13')" data-id="l13"><div class="lc-top"><div class="lc-ico">🥖</div><div class="lc-body"><div class="lc-tag">Panificio</div><div class="lc-name">Panificio Guidi</div><div class="lc-desc">Pane, pizza, tavola calda, biscotti, gelateria e pasticceria.</div><div class="lc-addr">&#x1F4CD; Via Archimede, 113</div><div class="lc-actions"><a class="lc-btn maps" href="https://www.google.com/maps?q=Panificio+Guidi+Riposto&ll=37.73213,15.20383" target="_blank">&#x1F4CD; Maps</a><a class="lc-btn tel" href="tel:+393478113783" onclick="event.stopPropagation()">&#x1F4DE; 347 811 3783</a></div><div class="lc-disc">&#x2605; Segnalazione personale &mdash; nessun rapporto commerciale</div></div></div></div>
+      <div class="lc-card" data-tipo="panificio" onclick="flyToLocale('l14')" data-id="l14"><div class="lc-top"><div class="lc-ico">🥖</div><div class="lc-body"><div class="lc-tag">Panificio</div><div class="lc-name">Panificio Mancuso Rito Orazio</div><div class="lc-desc">Pane, dolci, pizze e scacciate.</div><div class="lc-addr">&#x1F4CD; Corso Italia, 29</div><div class="lc-actions"><a class="lc-btn maps" href="https://www.google.com/maps?q=Mancuso+Rito+Orazio+Riposto&ll=37.73180,15.20468" target="_blank">&#x1F4CD; Maps</a><a class="lc-btn tel" href="tel:+39095930695" onclick="event.stopPropagation()">&#x1F4DE; 095 930695</a></div><div class="lc-disc">&#x2605; Segnalazione personale &mdash; nessun rapporto commerciale</div></div></div></div>
     </div>
   </div>
 
@@ -687,6 +688,18 @@ function fetchWx(){
 
 // ── MAP ──
 var map=L.map('map',{center:[POS.lat,POS.lng],zoom:15,zoomControl:false});
+// Su telefono la mappa parte nascosta (dimensioni zero): gli spostamenti restano in attesa finche' non viene aperta
+var mapPend=null;
+function mapHidden(){return map.getContainer().offsetWidth===0;}
+['flyTo','fitBounds'].forEach(function(n){
+  var orig=map[n];
+  map[n]=function(){
+    var a=arguments;
+    if(mapHidden()){mapPend=function(){orig.apply(map,a);};return map;}
+    mapPend=null;
+    return orig.apply(map,a);
+  };
+});
 var TILES={
   voyager:L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_54v5_1_ce6f639e845b860ae79e28d8',{attribution:'© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',subdomains:'abcd',maxZoom:19}),
   satellite:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'©Esri',maxZoom:19}),
@@ -803,6 +816,7 @@ POIS.forEach(function(p){
 
 function flyTo(id){
   var p=POIS.find(function(x){return x.id===id;});if(!p)return;
+  if(mapHidden())openMobMap();
   map.flyTo([p.lat,p.lng],17,{duration:.8});
   setTimeout(function(){mrks[id].openPopup();},850);
   document.querySelectorAll('.pc').forEach(function(c){c.classList.remove('hi');});
@@ -825,6 +839,7 @@ var LOCALI_DATA=[
   {id:'l11',lat:37.73292,lng:15.20506,name:"Mamiro'",tipo:'Bar & Chiosco',addr:'Piazza del Commercio'},
   {id:'l12',lat:37.73223,lng:15.20436,name:'Bottega della Carne di Raffaele Fresta',tipo:'Macelleria',addr:'Via A. Gramsci, 96'},
   {id:'l13',lat:37.73213,lng:15.20383,name:'Panificio Guidi',tipo:'Panificio',addr:'Via Archimede, 113'},
+  {id:'l14',lat:37.73180,lng:15.20468,name:'Panificio Mancuso Rito Orazio',tipo:'Panificio',addr:'Corso Italia, 29'},
 ];
 var lcMrks={};
 
@@ -897,6 +912,8 @@ LOCALI_DATA.forEach(function(l){
 
 function flyToLocale(id){
   var l=LOCALI_DATA.find(function(x){return x.id===id;});if(!l)return;
+  var ev=window.event;if(ev&&ev.target&&ev.target.closest&&ev.target.closest('a'))return;
+  if(mapHidden())openMobMap();
   map.flyTo([l.lat,l.lng],17,{duration:.8});
   setTimeout(function(){if(lcMrks[id].getPopup)lcMrks[id].openPopup();},850);
 }
@@ -1219,7 +1236,7 @@ function tgl(id){
 }
 
 // ── MOBILE MAP ──
-function openMobMap(){document.getElementById('mapc').classList.add('mob-open');setTimeout(function(){map.invalidateSize();},100);}
+function openMobMap(){document.getElementById('mapc').classList.add('mob-open');map.invalidateSize({animate:false});if(mapPend){var go=mapPend;mapPend=null;go();}}
 function closeMobMap(){document.getElementById('mapc').classList.remove('mob-open');}
 
 // ── DISCLAIMER ──
@@ -1327,7 +1344,7 @@ setInterval(fetchWx,10*60*1000);
 // ── SERVICE WORKER ──
 if('serviceWorker' in navigator){
   var swCode = `
-const CACHE = 'riposto-v8';
+const CACHE = 'riposto-v9';
 const ASSETS = ['./', './index.html'];
 self.addEventListener('install', function(e){
   e.waitUntil(
