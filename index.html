@@ -1343,87 +1343,7 @@ setInterval(fetchWx,10*60*1000);
 
 // ── SERVICE WORKER ──
 if('serviceWorker' in navigator){
-  var swCode = `
-const CACHE = 'riposto-v9';
-const ASSETS = ['./', './index.html'];
-self.addEventListener('install', function(e){
-  e.waitUntil(
-    caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); })
-  );
-  self.skipWaiting();
-});
-self.addEventListener('activate', function(e){
-  e.waitUntil(
-    caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k!==CACHE; }).map(function(k){ return caches.delete(k); }));
-    })
-  );
-  self.clients.claim();
-});
-self.addEventListener('fetch', function(e){
-  if(e.request.method!=='GET') return;
-  var url = new URL(e.request.url);
-  // Tile della mappa Voyager (CartoDB): Leaflet li richiede da sottodomini diversi
-  // (a/b/c/d), quindi normalizziamo la chiave di cache ignorando il sottodominio
-  // per far funzionare sia la cache offline pre-scaricata sia quella opportunistica.
-  var tileM = url.pathname.match(/^\\/rastertiles\\/voyager\\/(\\d+)\\/(\\d+)\\/(\\d+)(?:@2x)?\\.png$/);
-  if(tileM && url.hostname.indexOf('basemaps.cartocdn.com')!==-1){
-    var tileKey = 'https://tile-cache.riposto/carto/'+tileM[1]+'/'+tileM[2]+'/'+tileM[3]+'.png';
-    e.respondWith(
-      fetch(e.request).then(function(resp){
-        if(resp && resp.status===200){
-          var clone = resp.clone();
-          caches.open('riposto-tiles-v2').then(function(c){ c.put(tileKey, clone); });
-        }
-        return resp;
-      }).catch(function(){
-        return caches.match(tileKey);
-      })
-    );
-    return;
-  }
-  // Network-first per API meteo e altre risorse esterne
-  if(url.hostname !== location.hostname && url.hostname !== self.location.hostname){
-    e.respondWith(
-      fetch(e.request).catch(function(){
-        return caches.match(e.request);
-      })
-    );
-    return;
-  }
-  // Richieste di navigazione (apertura app/pagina): se offline e non in cache,
-  // servi comunque la shell index.html invece di far vedere l'errore del browser.
-  if(e.request.mode==='navigate'){
-    e.respondWith(
-      caches.match(e.request).then(function(cached){
-        if(cached) return cached;
-        return fetch(e.request).catch(function(){
-          return caches.match('./index.html').then(function(shell){
-            return shell || caches.match('./');
-          });
-        });
-      })
-    );
-    return;
-  }
-  // Cache-first per risorse locali
-  e.respondWith(
-    caches.match(e.request).then(function(cached){
-      var fetched = fetch(e.request).then(function(resp){
-        if(resp && resp.status===200){
-          var clone = resp.clone();
-          caches.open(CACHE).then(function(c){ c.put(e.request, clone); });
-        }
-        return resp;
-      }).catch(function(){});
-      return cached || fetched;
-    })
-  );
-});
-`;
-  var swBlob = new Blob([swCode], {type:'text/javascript'});
-  var swUrl = URL.createObjectURL(swBlob);
-  navigator.serviceWorker.register(swUrl, {scope:'./'})
+  navigator.serviceWorker.register('./sw.js', {scope:'./', updateViaCache:'none'})
     .then(function(reg){
       console.log('[PWA] SW registrato, scope:', reg.scope);
       // Chiedi storage persistente: protegge cache e SW dall'eviction automatica
@@ -1441,6 +1361,13 @@ self.addEventListener('fetch', function(e){
     })
     .catch(function(err){ console.warn('[PWA] SW non registrato:', err); });
 }
+
+// Se l'app resta in memoria e viene riaperta dopo piu' di un'ora, ricarica la versione aggiornata
+var hiddenAt=0;
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){hiddenAt=Date.now();return;}
+  if(hiddenAt&&Date.now()-hiddenAt>3600000&&navigator.onLine)location.reload();
+});
 </script>
 </body>
 </html>
